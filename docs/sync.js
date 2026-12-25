@@ -150,6 +150,7 @@ async function connectSync(endpoint) {
     const challenge = hex(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce)),
     );
+    sessionStorage.removeItem("wayword-cli");
     sessionStorage.setItem("wayword-nonce", nonce);
     location.assign(api + "/login?challenge=" + challenge);
   };
@@ -170,7 +171,36 @@ async function connectSync(endpoint) {
     }
   };
   const fragment = location.hash.slice(1);
-  if (fragment) {
+  if (/^cli=[a-f0-9]{64}$/.test(fragment)) {
+    history.replaceState(null, "", location.pathname);
+    if (
+      confirm(
+        "Connect your local practice command? Continue only if you just ran login in your own terminal. This grants access to your vocabulary and reviews.",
+      )
+    ) {
+      sessionStorage.setItem("wayword-cli", "pending");
+      location.assign(api + "/login?challenge=" + fragment.slice(4));
+      return;
+    }
+  } else if (
+    fragment &&
+    sessionStorage.getItem("wayword-cli") &&
+    /^ticket=[a-f0-9]{64}$/.test(fragment) &&
+    !sessionStorage.getItem("wayword-nonce")
+  ) {
+    history.replaceState(null, "", location.pathname);
+    sessionStorage.removeItem("wayword-cli");
+    const message = document.querySelector("#message");
+    message.textContent =
+      "Paste this one-time code only into your own terminal within 90 seconds. Never send it in chat.";
+    const code = document.createElement("input");
+    code.readOnly = true;
+    code.value = fragment.slice(7);
+    code.onclick = () => code.select();
+    message.append(code);
+    document.querySelector("dialog").showModal();
+    setTimeout(() => code.remove(), 90000);
+  } else if (fragment) {
     const nonce = sessionStorage.getItem("wayword-nonce");
     history.replaceState(null, "", location.pathname);
     sessionStorage.removeItem("wayword-nonce");

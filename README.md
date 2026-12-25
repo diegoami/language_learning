@@ -1,5 +1,7 @@
 # Wayword · Language Learning
 
+[Import from a computer and practice on your phone](LOCAL-PRACTICE.md)
+
 [Import Reverso vocabulary and YouTube sources](SOURCES.md)
 
 [Try the multilingual demo](https://diegoami.github.io/language_learning/) · [Practice Ukrainian](https://diegoami.github.io/language_learning/uk/) · [Set up review sync](cloudflare/README.md)

@@ -713,3 +713,14 @@ function pickWords(cues, id, preview, existing) {
   }
   show();
 }
+
+// The local practice CLI uses the same parsing and candidate rules.
+if (typeof module !== "undefined" && module.exports)
+  module.exports = {
+    pluginRecords,
+    transcriptId,
+    transcriptLines,
+    captions,
+    candidates,
+    wordKey,
+  };
