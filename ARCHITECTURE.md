@@ -23,8 +23,8 @@ flowchart TD
     A --> H[Wayword]
     H -. TSV .-> K[Anki]
     B --> H
-    R[Reverso lists and history] --> P[Adapted Anki add-on]
-    P -->|verify per language| K
+    R[Reverso lists and history] --> P[Local vocabulary file]
+    P -->|review selected entries| H
 ```
 
 A single account export can feed several languages. Each language pair has independent working files and review decisions. Each target language has one curated archive by default. Keep translation direction explicit when a target has multiple translation languages.
@@ -37,7 +37,7 @@ A single account export can feed several languages. Each language pair has indep
 | [vocabulary_collector](https://github.com/diegoami/vocabulary_collector) | Inventory, classification, source comparison and staged proposals |
 | [Srt2html](https://diegoami.github.io/Srt2html/) | Optional subtitle reader |
 | Language archive | Approved vocabulary, examples, provenance and inbox |
-| Adapted Reverso add-on ([upstream](https://github.com/wikidattica/reversoanki)) | Direct import into [Anki](https://apps.ankiweb.net/). Record the fork and tested version per installation |
+| Reverso import options ([upstream](https://github.com/wikidattica/reversoanki)) | Choose a supported file under Sources. The linked upstream add-on is optional. |
 | This repository | Shared decisions, workflows, language guides and blank templates |
 
 ## Add a language

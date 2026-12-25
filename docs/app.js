@@ -30,7 +30,14 @@ function save() {
     alert("Storage unavailable. Save a backup before leaving.");
   }
 }
+// Keep a random order for this session, even when changing modes.
+const ranks = new Map();
+function rank(id) {
+  if (!ranks.has(id)) ranks.set(id, Math.random());
+  return ranks.get(id);
+}
 function start() {
+  ranks.clear();
   mode = modes[0];
   deck = DATA.decks[lang.selectedIndex];
   key = ["wayword-v1", DATA.instance, deck.language, deck.translation].join(
@@ -63,15 +70,19 @@ function render() {
   current = null;
   shown = false;
   nav.forEach((b, i) => b.classList.toggle("on", i === page));
-  $("h1").textContent = ["Daily practice", "Word library", "Your progress"][
-    page
-  ];
+  $("h1").textContent = [
+    "Daily practice",
+    "Word library",
+    "Your progress",
+    "Sources",
+  ][page];
   $("#scope").textContent =
     (DATA.instance === "demo" ? "Demo" : "Personal") +
     "  /  " +
     deck.name +
     " → " +
     deck.translation.toUpperCase();
+  if (page === 3) return sourcePage();
   const cards = all(),
     sources = [...new Set(cards.map((c) => c.source))];
   const last = new Map(state.reviews.map((r) => [r.id, r]));
@@ -83,7 +94,8 @@ function render() {
       .filter((c) => extra || due(c))
       .sort(
         (a, b) =>
-          (last.get(a.id)?.due ?? Infinity) - (last.get(b.id)?.due ?? Infinity),
+          Number(last.has(b.id)) - Number(last.has(a.id)) ||
+          rank(a.id) - rank(b.id),
       );
     screenBox.innerHTML = `<div class="tools"><label>Mode<select id="mode">${options(modes, mode)}</select></label>${selector}<span>${extra ? "Extra review" : queue.length + " due"} · ${pool.length} words</span></div><section class="panel"><div class="art"><b></b></div><div class="face" aria-live="polite"></div></section><div class="foot"><span><kbd>Space</kbd> Reveal</span><span><kbd>1</kbd> – <kbd>4</kbd> Rate recall</span></div>`;
     $("#mode").onchange = (e) => {
@@ -192,7 +204,7 @@ function face() {
   const audio = '<button class="listen">Listen</button>';
   const context =
     c.source.startsWith("youtube:") && /^youtube:[\w-]{11}$/.test(c.source)
-      ? `<a href="https://youtu.be/${c.source.slice(8)}" target="_blank" rel="noreferrer">Watch source</a>`
+      ? `<a href="https://youtu.be/${c.source.slice(8)}${Number.isInteger(c.seconds) ? "?t=" + c.seconds : ""}" target="_blank" rel="noreferrer">Watch source</a>`
       : "";
   $(".face").innerHTML = shown
     ? `<small>Answer</small><h2 class="word">${esc(c.word)}</h2>${esc(c.reading || "")} ${audio}<h2>${esc(c.meaning)}</h2><p>${esc(c.example)}<br>${esc(c.gloss || "")} ${context}</p><div class="ratings">${intervals()
@@ -222,6 +234,7 @@ function face() {
             due: at + days * 86400000,
             score: i,
           });
+          ranks.delete(c.id);
           extra = false;
           save();
           render();
@@ -266,12 +279,23 @@ $("#file").onchange = async (e) => {
       s = f.state;
     if (
       f.key !== key ||
+      (s.videos !== undefined &&
+        (!Array.isArray(s.videos) ||
+          !s.videos.every(
+            (v) =>
+              typeof v?.id === "string" &&
+              videoPattern.test(v.id) &&
+              typeof v.title === "string" &&
+              typeof v.channel === "string",
+          ))) ||
       !Array.isArray(s.added) ||
       !Array.isArray(s.reviews) ||
-      !s.added.every((c) =>
-        ["id", "word", "meaning", "source", "example"].every(
-          (k) => typeof c[k] === "string" && c[k],
-        ),
+      !s.added.every(
+        (c) =>
+          typeof c.example === "string" &&
+          ["id", "word", "meaning", "source"].every(
+            (k) => typeof c[k] === "string" && c[k],
+          ),
       ) ||
       !s.reviews.every(
         (r) =>
@@ -293,6 +317,7 @@ $("#file").onchange = async (e) => {
     ) {
       state = {
         added: s.added,
+        videos: s.videos || [],
         reviews: s.reviews.map(({ id, days, at, due, score, event }) => ({
           id,
           days,

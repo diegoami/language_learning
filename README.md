@@ -1,5 +1,7 @@
 # Wayword · Language Learning
 
+[Import Reverso vocabulary and YouTube sources](SOURCES.md)
+
 [Try the multilingual demo](https://diegoami.github.io/language_learning/) · [Practice Ukrainian](https://diegoami.github.io/language_learning/uk/) · [Set up review sync](cloudflare/README.md)
 
 Build a personal vocabulary library from videos, reading and everyday encounters. Try the included English-backed Ukrainian, Swedish and Japanese decks, then create a private instance for your own material.

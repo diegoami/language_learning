@@ -354,3 +354,54 @@ dialog {
     gap: 8px;
   }
 }
+.source-panel {
+  padding: 20px;
+  margin: 12px auto;
+  overflow-wrap: anywhere;
+}
+.source-panel h2 {
+  font-size: 25px;
+}
+.source-panel p {
+  margin: 8px 0;
+}
+.source-panel button,
+.source-panel input {
+  margin: 5px 0;
+}
+.choices {
+  max-height: 300px;
+  overflow: auto;
+}
+.choices label {
+  display: block;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+#videos .row > div:last-child {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+#videos a {
+  color: var(--blue);
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#add {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  nav {
+    gap: 0;
+  }
+  nav button {
+    padding: 10px 6px;
+    font-size: 13px;
+  }
+  #videos .row {
+    flex-wrap: wrap;
+  }
+}

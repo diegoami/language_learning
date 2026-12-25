@@ -6,6 +6,7 @@ const assets = [
   "offline.js",
   "../app.js",
   "../sync.js",
+  "../sources.js",
   "../style.css",
   "../coast.svg",
 ].map((p) => new URL(p, root).href);

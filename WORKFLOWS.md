@@ -32,6 +32,6 @@ Run `vocabulary-collector archive inspect` and `vocabulary-collector archive exp
 
 ## Practice integration
 
-Keep Reverso on its direct Anki path. Verify the adapted add-on with a small list, an isolated Anki profile and a backed-up collection. Check language direction, duplicates, repeat imports and preservation of source data. Record the list and destination deck per language.
+Use Sources to preview a local Reverso vocabulary file. See the [import guide](SOURCES.md) for field mapping and subtitle selection.
 
 Manage data exports an Anki TSV. See [field mapping](INSTANCE.md). Keep a separate note type for each archive and translation direction. Test edits and overlap with Reverso without losing schedules. Keep practice history in the chosen application.
