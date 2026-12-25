@@ -20,8 +20,9 @@ flowchart TD
     E --> X[Swedish inventory and captions]
     W -->|human review| A[Ukrainian archive]
     X -->|human review| B[Swedish archive]
-    A -. future export .-> K[Anki]
-    B -. future export .-> K
+    A --> H[Wayword]
+    H -. TSV .-> K[Anki]
+    B --> H
     R[Reverso lists and history] --> P[Adapted Anki add-on]
     P -->|verify per language| K
 ```

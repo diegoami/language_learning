@@ -26,3 +26,7 @@ All 36 demo entries are synthetic. Practice works without an account. Listening 
 ## Publish only the demo
 
 GitHub Pages can serve the public repository from main, /docs. The static app needs no installation or build server. Rebuild sample data with `python3 tools/build.py --demo`. Check the resulting diff before publishing. Private instances should use loopback or authenticated hosting. Repository visibility alone does not protect a Pages site.
+
+## Verify a build
+
+Run `python3 tools/test_build.py` from the repository root. Tests check the generated demo, marked forms, duplicate IDs and malformed entries. Check the three languages, source filtering, review schedule and backup restore in a fresh browser profile before releasing changes.
