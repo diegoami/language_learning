@@ -8,3 +8,10 @@ CREATE INDEX IF NOT EXISTS timeline ON reviews(owner,scope,seq);
 
 CREATE TABLE IF NOT EXISTS sessions (digest TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tickets (digest TEXT PRIMARY KEY, owner TEXT NOT NULL, challenge TEXT NOT NULL, expires INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS vocabulary (
+ seq INTEGER PRIMARY KEY AUTOINCREMENT,
+ owner TEXT NOT NULL, scope TEXT NOT NULL, card TEXT NOT NULL, payload TEXT NOT NULL,
+ UNIQUE(owner,scope,card)
+);
+CREATE INDEX IF NOT EXISTS vocabulary_feed ON vocabulary(owner,scope,seq);

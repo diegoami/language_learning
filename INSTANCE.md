@@ -21,7 +21,7 @@ Copy [demo.json](data/demo.json) outside this checkout. Change instance to a uni
 python3 tools/build.py --json ../my-library.json --out ../learning-personal/app
 ```
 
-Use a dedicated local port per instance. The browser stores reviews and manually added cards under the origin, instance and language pair. An added word stays local until you deliberately curate it into the source. Save the original library alongside your backup. A backup contains only local additions and reviews.
+Use a dedicated local port per instance. The browser stores reviews and manually added cards under the origin, instance and language pair. Added cards stay local unless you enable owner sync. They never change the published deck. Save the original library alongside your backup. A backup contains added cards, selected video metadata and reviews.
 
 ## Practice and portability
 

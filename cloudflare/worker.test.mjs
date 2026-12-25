@@ -1,4 +1,5 @@
 // Run with Node 24+. Fake the provider and use in-memory SQLite.
+import { runInNewContext } from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
@@ -117,6 +118,87 @@ test("Only the owner can sync, retried events are idempotent and logout invalida
     ).rows.length,
     0,
   );
+  // Two independent browser states, both using the real sync client and Worker.
+  async function device(added, reviews) {
+    const status = {};
+    const client = {
+      document: {
+        currentScript: { dataset: {} },
+        querySelector: (q) => q === "#syncStatus" ? status : {},
+        addEventListener() {},
+      },
+      localStorage: { getItem: () => token },
+      window: { addEventListener() {} },
+      navigator: { onLine: false },
+      location: { hash: "" },
+      URL,
+      AbortSignal,
+      setInterval() {},
+      key: body.scope,
+      state: { added, reviews },
+      deck: { cards: [{ id: "example" }] },
+      page: 0,
+      shown: false,
+      render() {},
+      save() {},
+      fetch: (_, req) => call("/reviews", JSON.parse(req.body), req.headers),
+    };
+    runInNewContext(
+      readFileSync(new URL("../docs/sync.js", import.meta.url), "utf8"),
+      client,
+    );
+    await client.connectSync("https://worker.example.org/reviews");
+    client.navigator.onLine = true;
+    return {
+      state: client.state,
+      async sync() {
+        await client.window.syncNow();
+        assert.equal(status.textContent, "Synced");
+      },
+    };
+  }
+  const cards = Array.from({ length: 105 }, (_, i) => ({
+    id: "local-" + i,
+    word: "word" + i,
+    meaning: "meaning",
+    example: "context",
+    source: i ? "Reverso" : "youtube:testAB12345",
+    seconds: 42,
+    target: "form",
+  }));
+  const old = { ...body.events[0], id: "local-0", event: "offline-1234" };
+  const desktop = await device(cards, [old]);
+  await desktop.sync();
+  const phone = await device([], []);
+  await phone.sync();
+  assert.equal(phone.state.added.length, 105);
+  assert.equal(phone.state.added[0].seconds, 42);
+  assert.equal(phone.state.reviews.length, 2);
+  phone.state.reviews.push({
+    ...old,
+    event: "mobile-1234",
+    at: old.at + 1,
+    days: 7,
+  });
+  await phone.sync();
+  await desktop.sync();
+  assert.equal(desktop.state.reviews.at(-1).due, old.at + 1 + 7 * 86400000);
+  assert.equal(desktop.state.added.length, 105);
+  const retry = await device(cards, [old]);
+  await retry.sync();
+  assert.equal(retry.state.reviews.length, 3);
+  assert.equal(retry.state.added.length, 105);
+  assert.equal(
+    (await call("/reviews", { ...body, cardCursor: 0, cards: [{}] }, auth))
+      .status,
+    400,
+  );
+  const other = await call(
+    "/reviews",
+    { ...body, scope: "wayword-v1/example/ja/en", events: [], cardCursor: 0 },
+    auth,
+  );
+  assert.equal((await other.json()).cards.length, 0);
   assert.equal((await call("/logout", {}, auth)).status, 200);
   assert.equal((await call("/reviews", body, auth)).status, 401);
   db.close();

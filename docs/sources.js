@@ -305,7 +305,7 @@ function sourcePage() {
     page = 0;
     render();
   };
-  screenBox.innerHTML = `<p>Preview imports before adding them. Files stay on this device. Save a backup to move imported cards and video lists.</p>
+  screenBox.innerHTML = `<p>Preview imports before adding them. ${window.syncNow ? "Approved words and reviews sync when signed in. Files and video lists stay on this device." : "Save a backup to move imported cards and video lists."}</p>
  <div class="panel source-panel">
  <h2>Reverso</h2>
  <details><summary>Paste Reverso list</summary>
@@ -359,12 +359,13 @@ function sourcePage() {
       if (!chosen.length) return;
       commit(chosen);
       save();
+      window.syncNow?.();
       render();
     };
   }
   $("#revPractice").onclick = () => practice("Reverso");
   function reviewNotes({ cards, skipped }) {
-    const seen = new Set(existing.map(sameNote));
+    const seen = new Set(all().map(sameNote));
     const unique = cards.filter((c) => {
       const k = sameNote(c);
       if (seen.has(k)) return false;
@@ -488,6 +489,7 @@ function sourcePage() {
           seconds: line.seconds,
         });
         save();
+        window.syncNow?.();
         render();
       };
       preview.scrollIntoView({ block: "start" });
@@ -656,7 +658,7 @@ function pickWords(cues, id, preview, existing) {
  <div class="choices">${rows.map((w, i) => `<div class="note"><input aria-label="Dictionary form ${i + 1}" value="${esc(w.word)}"><input aria-label="Meaning ${i + 1}" placeholder="Meaning"><small>${esc(w.example)}</small></div>`).join("")}</div>
  <button id="commitWords" disabled>Add to practice</button> <button type="button" id="backWords">Back to selection</button><p id="summary"></p></form>`;
     function cards() {
-      const seen = new Set(existing.map(sameNote)),
+      const seen = new Set(all().map(sameNote)),
         ready = [];
       let duplicates = 0;
       preview.querySelectorAll(".note").forEach((el, i) => {
@@ -702,6 +704,7 @@ function pickWords(cues, id, preview, existing) {
       for (const c of ready)
         state.added.push({ ...c, id: "local-" + crypto.randomUUID() });
       save();
+      window.syncNow?.();
       render();
       $("#preview").textContent = "Added " + ready.length + " to practice.";
     };

@@ -24,7 +24,7 @@ async function connectSync(endpoint) {
   };
   button.onclick = () => document.querySelector("#manage").click();
 
-  async function exchange(secret, scope, events, cursor) {
+  async function exchange(secret, scope, events, cursor, cards, cardCursor) {
     const response = await fetch(endpoint, {
       method: "POST",
       credentials: "omit",
@@ -34,12 +34,12 @@ async function connectSync(endpoint) {
         Authorization: "Bearer " + secret,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ scope, events, cursor }),
+      body: JSON.stringify({ scope, events, cursor, cards, cardCursor }),
       signal: AbortSignal.timeout(15000),
     });
     if (response.status === 401) throw new Error("Expired");
     if (!response.ok) throw new Error("Sync failed");
-    return (await response.json()).rows;
+    return response.json();
   }
   async function sync() {
     if (!token) return report("Set up sync");
@@ -57,22 +57,42 @@ async function connectSync(endpoint) {
       run === generation && key === scope && snapshot === state;
     report("Syncing…");
     try {
-      const known = new Set(deck.cards.map((c) => c.id));
       for (const r of snapshot.reviews) {
         if (!r.event) r.event = "legacy-" + r.at + "-" + r.id + "-" + r.score;
       }
       let changed = false;
       for (;;) {
+        const known = new Set(
+          [...deck.cards, ...snapshot.added].map((c) => c.id),
+        );
+        const uploads = [];
+        let size = 0;
+        for (const c of snapshot.added) {
+          if (c.cardSeq) continue;
+          size += JSON.stringify(c).length;
+          if (uploads.length && size > 120000) break;
+          uploads.push(c);
+          if (uploads.length === 20) break;
+        }
         const events = snapshot.reviews
           .filter((r) => known.has(r.id) && !r.seq)
           .slice(0, 40);
-        const rows = await exchange(
+        const { rows, cards } = await exchange(
           secret,
           scope,
           events,
           snapshot.cursor || 0,
+          uploads,
+          snapshot.cardCursor || 0,
         );
         if (!active()) return;
+        const library = new Map(snapshot.added.map((c) => [c.id, c]));
+        for (const c of cards) {
+          if (!library.has(c.id)) changed = true;
+          library.set(c.id, c);
+          snapshot.cardCursor = c.cardSeq;
+        }
+        snapshot.added = [...library.values()];
         const byId = new Map(snapshot.reviews.map((r) => [r.event, r]));
         for (const row of rows) {
           if (!byId.has(row.event)) changed = true;
@@ -85,12 +105,25 @@ async function connectSync(endpoint) {
         save();
         if (
           rows.length < 200 &&
+          cards.length < 100 &&
+          !snapshot.added.some((c) => !c.cardSeq) &&
           !snapshot.reviews.some((r) => known.has(r.id) && !r.seq)
         )
           break;
-        if (!rows.length && !pending) throw new Error("Missing acknowledgment");
+        if (!rows.length && !cards.length && !pending)
+          throw new Error("Missing acknowledgment");
       }
-      if (changed && (page === 2 || (page === 0 && !shown))) render();
+      if (
+        changed &&
+        (page === 2 ||
+          (page === 0 && !shown) ||
+          (page === 1 && !$("#add") && !$("input[type=search]")?.value) ||
+          (page === 3 &&
+            !$("#preview").hasChildNodes() &&
+            !document.querySelector("details[open]") &&
+            !$("#findVideo").value))
+      )
+        render();
       report("Synced");
     } catch (e) {
       if (active())

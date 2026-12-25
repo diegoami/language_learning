@@ -160,16 +160,41 @@ export default {
     if (!owner) return reply(401, {});
     if (
       !req.headers.get("Content-Type")?.startsWith("application/json") ||
-      Number(req.headers.get("Content-Length")) > 32768
+      Number(req.headers.get("Content-Length")) > 524288
     )
       return reply(400, {});
-    const { scope, events, cursor } =
-      (await req.json().catch(() => null)) || {};
+    const {
+      scope,
+      events,
+      cursor,
+      cards = [],
+      cardCursor,
+    } = (await req.json().catch(() => null)) || {};
     if (
       typeof scope !== "string" ||
       !/^wayword-v1\/[\w.-]{1,80}\/[\w-]{2,20}\/[\w-]{2,20}$/.test(scope) ||
       !Number.isSafeInteger(cursor) ||
       cursor < 0 ||
+      !Array.isArray(cards) ||
+      cards.length > 20 ||
+      ((cards.length || cardCursor !== undefined) &&
+        (!Number.isSafeInteger(cardCursor) || cardCursor < 0)) ||
+      !cards.every(
+        (c) =>
+          c &&
+          typeof c.id === "string" &&
+          /^local-[\w-]{1,140}$/.test(c.id) &&
+          ["word", "meaning", "source"].every(
+            (k) => typeof c[k] === "string" && c[k].trim(),
+          ) &&
+          typeof c.example === "string" &&
+          ["target", "origin", "gloss"].every(
+            (k) => c[k] === undefined || typeof c[k] === "string",
+          ) &&
+          (c.seconds === undefined ||
+            (Number.isSafeInteger(c.seconds) && c.seconds >= 0)) &&
+          JSON.stringify(c).length <= 65536,
+      ) ||
       !Array.isArray(events) ||
       events.length > 40 ||
       !events.every(
@@ -200,7 +225,53 @@ export default {
         "SELECT seq,event,card AS id,at,score,days FROM reviews WHERE owner=? AND scope=? AND seq>? ORDER BY seq LIMIT 200",
       ).bind(owner, scope, cursor),
     );
-    const rows = (await env.DB.batch(ops)).at(-1).results;
-    return reply(200, { rows });
+    // Older clients only request the review feed.
+    if (cardCursor !== undefined) {
+      for (const {
+        id,
+        word,
+        meaning,
+        source,
+        example,
+        target,
+        origin,
+        gloss,
+        seconds,
+      } of cards) {
+        const payload = JSON.stringify({
+          id,
+          word,
+          meaning,
+          source,
+          example,
+          target,
+          origin,
+          gloss,
+          seconds,
+        });
+        ops.push(
+          env.DB.prepare(
+            "INSERT INTO vocabulary(owner,scope,card,payload) VALUES(?,?,?,?) ON CONFLICT(owner,scope,card) DO NOTHING",
+          ).bind(owner, scope, id, payload),
+        );
+      }
+      ops.push(
+        env.DB.prepare(
+          "SELECT seq,payload FROM vocabulary WHERE owner=? AND scope=? AND seq>? ORDER BY seq LIMIT 100",
+        ).bind(owner, scope, cardCursor),
+      );
+    }
+    const result = await env.DB.batch(ops);
+    const rows = result[events.length].results;
+    if (cardCursor === undefined) return reply(200, { rows });
+    return reply(200, {
+      rows,
+      cards: result
+        .at(-1)
+        .results.map(({ seq, payload }) => ({
+          ...JSON.parse(payload),
+          cardSeq: seq,
+        })),
+    });
   },
 };

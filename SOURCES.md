@@ -21,7 +21,7 @@ The Ukrainian collection starts with 84 words from two archived videos. These re
 2. Choose video list, select the desired videos and add them. Avoid unrelated courses. Re-importing updates metadata by video ID and preserves existing words.
 3. Choose Subtitles on a video. Open a matching local SRT or WebVTT file. Search the cues, choose the example, enter the dictionary form, meaning and optional encountered form. Only the selected example and start time are saved. Watch source on the answer opens the video at that time.
 
-Imports stay in the current browser and language. Use Manage data → Save backup to move additions and selected video metadata. Restoring replaces local state. Keep backups private. Cloud sync covers reviews of built-in cards only.
+Sign in with the owner's GitHub account on both devices to sync approved words, examples, source links and reviews. Use Manage data → Save backup to move additions and selected video metadata. Restoring replaces local state. Keep backups private. Raw transcripts, files and the video inventory stay local.
 
 ### Ukrainian Reverso list
 

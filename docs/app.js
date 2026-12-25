@@ -140,13 +140,14 @@ function render() {
       $("#add").onsubmit = (e) => {
         e.preventDefault();
         const c = Object.fromEntries(new FormData(e.target));
-        c.id = "local-" + Date.now();
+        c.id = "local-" + crypto.randomUUID();
         c.source = c.source.trim() || "My words";
         if (Object.values(c).some((s) => !s.trim()))
           return alert("Fill in the word, meaning and example.");
         if (cards.some((x) => x.word === c.word && x.meaning === c.meaning))
           return alert("This word and meaning already exist.");
         state.added.push(c);
+        window.syncNow?.();
         source = "";
         save();
         render();
@@ -312,11 +313,11 @@ $("#file").onchange = async (e) => {
       confirm(
         "Replace local reviews and added words for " +
           deck.name +
-          " with this backup? Connected devices will merge cloud reviews.",
+          " with this backup? Connected devices will merge cloud words and reviews.",
       )
     ) {
       state = {
-        added: s.added,
+        added: s.added.map(({ cardSeq, ...card }) => card),
         videos: s.videos || [],
         reviews: s.reviews.map(({ id, days, at, due, score, event }) => ({
           id,
