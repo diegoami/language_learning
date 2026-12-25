@@ -1,0 +1,6 @@
+# Copy outside Git and replace both absolute paths before use.
+language = "ja"
+translation_language = "en"
+repository = "/path/to/archives/ja"
+data_dir = "/path/to/private/collector/ja-en"
+# youtube_profile = "verified-profile-name"

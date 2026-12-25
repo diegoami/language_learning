@@ -1,0 +1,12 @@
+.env*
+private/
+*.local.toml
+*.apkg
+*.colpkg
+*.anki2
+*.srt
+*.vtt
+liked*.json
+token*.json
+client_secrets*.json
+__pycache__/
