@@ -14,3 +14,5 @@ Paths are relative to the selected profile’s private data_dir. Verify actual p
 | Imported notes, media and scheduling | Local Anki profile | Back up collection with scheduling and media before bulk imports |
 
 Keep credentials in the owning application's protected settings. Never commit secrets, raw likes, full transcripts, Anki collections or personal exports here. Record private artifact references and backup dates in a private copy of the [run template](templates/RUNS.md). Verify restores in an isolated folder or profile.
+
+The published Ukrainian route contains a snapshot of 504 approved vocabulary entries. Original archive filenames are omitted. Review events for the built-in deck are merged into D1 only after owner sign-in. The multilingual demo uses separate local state. See [sync and recovery](cloudflare/README.md).

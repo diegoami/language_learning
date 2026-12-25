@@ -1,5 +1,7 @@
 # Wayword · Language Learning
 
+[Try the multilingual demo](https://diegoami.github.io/language_learning/) · [Practice Ukrainian](https://diegoami.github.io/language_learning/uk/) · [Set up review sync](cloudflare/README.md)
+
 Build a personal vocabulary library from videos, reading and everyday encounters. Try the included English-backed Ukrainian, Swedish and Japanese decks, then create a private instance for your own material.
 
 ## Try it in a minute
@@ -25,7 +27,7 @@ All 36 demo entries are synthetic. Practice works without an account. Listening 
 
 ## Publish only the demo
 
-GitHub Pages can serve the public repository from main, /docs. The static app needs no installation or build server. Rebuild sample data with `python3 tools/build.py --demo`. Check the resulting diff before publishing. Private instances should use loopback or authenticated hosting. Repository visibility alone does not protect a Pages site.
+GitHub Pages can serve the public repository from main, /docs. The Ukrainian route includes a separate public vocabulary collection. The static app needs no installation or build server. Rebuild sample data with `python3 tools/build.py --demo`. Check the resulting diff before publishing. Private instances should use loopback or authenticated hosting. Repository visibility alone does not protect a Pages site.
 
 ## Verify a build
 

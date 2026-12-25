@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wayword · Language practice</title>
+  <link rel="stylesheet" href="../style.css" />
+  <header>
+    <div class="bar">
+      <strong
+        ><svg width="35" height="32" viewBox="0 0 36 32" aria-hidden="true">
+          <path fill="#fc945c" d="M17 0v21L2 21Z" />
+          <path fill="#3657be" d="M20 5v16h13zM0 24h36q-18 17-36 0" /></svg
+        >Wayword</strong
+      >
+      <nav>
+        <button>Practice</button><button>Library</button
+        ><button>Progress</button>
+      </nav>
+      <select id="lang" aria-label="Study language"></select>
+    </div>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <small id="scope"></small>
+        <h1></h1>
+      </div>
+      <div class="actions">
+        <button hidden id="syncButton">Set up sync</button>
+        <button id="manage">Manage data</button>
+      </div>
+    </div>
+    <div id="screen"></div>
+  </main>
+  <dialog>
+    <form method="dialog">
+      <button class="close" aria-label="Close">×</button>
+    </form>
+    <h2>Manage data</h2>
+    <section hidden id="sync">
+      <h3>Progress sync</h3>
+      <p>
+        Sign in on both devices to merge deck reviews with Cloudflare. Only the
+        owner can sync. Added words and their reviews stay here. Use a trusted
+        device. Signing out leaves local reviews here.
+      </p>
+
+      <button id="connect">Connect</button>
+      <button id="disconnect" hidden>Sign out</button>
+      <p id="syncStatus" role="status"></p>
+    </section>
+    <p>
+      Save a backup of your reviews and locally added words before switching
+      devices.
+    </p>
+    <button id="backup">Save backup</button>
+    <button id="restore">Restore backup</button>
+    <input hidden id="file" type="file" accept=".json" />
+    <p>Export all words in this language for Anki. The TSV omits reviews.</p>
+    <button id="anki">Export TSV</button>
+    <p id="message" role="status"></p>
+  </dialog>
+  <script src="deck.js"></script>
+  <script src="../app.js"></script>
+  <script src="../sync.js" data-endpoint="https://wayword-sync.diego-amicabile.workers.dev/reviews" data-origin="https://diegoami.github.io"></script>
+<script src="offline.js"></script>
+</html>

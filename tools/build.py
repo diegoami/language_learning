@@ -3,7 +3,7 @@ import argparse, json, re, shutil, hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ['index.html','app.js','style.css','coast.svg']
+ASSETS = ['index.html','app.js','style.css','coast.svg','sync.js']
 
 def archive(path):
     blocks = re.split(r"(?m)^- ", path.read_text(encoding="utf-8-sig"))

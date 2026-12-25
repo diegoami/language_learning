@@ -48,3 +48,7 @@ A single account export can feed several languages. Each language pair has indep
 4. Try an offline inventory and inspect language detection before collecting live. Keep [run logs](templates/RUNS.md), backup locations and actual profiles outside this public repository.
 
 See the [roadmap](ROADMAP.md) and [decisions](DECISIONS.md) before changing any shared convention.
+
+## Practice state
+
+The framework demo keeps reviews local. The Ukrainian route publishes approved vocabulary separately and offers [optional GitHub sign-in](cloudflare/README.md). The Worker checks ownership before reading or writing review events in D1. The source archive, private working files and browser additions remain separate.

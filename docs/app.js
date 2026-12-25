@@ -44,6 +44,7 @@ function start() {
   extra = false;
   page = 0;
   render();
+  window.syncNow?.();
 }
 function all() {
   return deck.cards.concat(state.added);
@@ -152,7 +153,7 @@ function render() {
       rows
         .map(([t, v]) => `<div class="row">${t}<strong>${v}</strong></div>`)
         .join("") +
-      "</section><p>All modes share a word’s schedule. Progress is saved on this browser. Use Manage data to keep a backup.</p>";
+      "</section><p>All modes share a word’s schedule. Reviews are saved locally and sync when connected. Use Manage data to keep a backup.</p>";
   }
   if ($("#source"))
     $("#source").onchange = (e) => {
@@ -214,6 +215,7 @@ function face() {
           const days = intervals()[i],
             at = Date.now();
           state.reviews.push({
+            event: crypto.randomUUID(),
             id: c.id,
             days,
             at,
@@ -223,6 +225,7 @@ function face() {
           extra = false;
           save();
           render();
+          window.syncNow?.();
         }),
     );
 }
@@ -273,6 +276,8 @@ $("#file").onchange = async (e) => {
       !s.reviews.every(
         (r) =>
           typeof r.id === "string" &&
+          Number.isSafeInteger(r.at) &&
+          (!r.event || typeof r.event === "string") &&
           Number.isFinite(r.days) &&
           Number.isFinite(r.due) &&
           [0, 1, 2, 3].includes(r.score),
@@ -283,10 +288,21 @@ $("#file").onchange = async (e) => {
       confirm(
         "Replace local reviews and added words for " +
           deck.name +
-          " with this backup?",
+          " with this backup? Connected devices will merge cloud reviews.",
       )
     ) {
-      state = s;
+      state = {
+        added: s.added,
+        reviews: s.reviews.map(({ id, days, at, due, score, event }) => ({
+          id,
+          days,
+          at,
+          due,
+          score,
+          event,
+        })),
+      };
+      window.syncNow?.();
       save();
       source = "";
       render();
