@@ -103,7 +103,7 @@ function render() {
       render();
     };
     current = queue[0];
-    $(".art b").textContent = current?.source || deck.name;
+    $(".art b").textContent = current?.origin || current?.source || deck.name;
     if (current) face();
     else {
       $(".face").innerHTML =
@@ -124,7 +124,7 @@ function render() {
         items
           .map(
             (c, i) =>
-              `<div class="row"><div><small>${esc(c.source)}</small><h3>${esc(c.word)} · ${esc(c.meaning)}</h3><p>${esc(c.example)} ${esc(c.gloss || "")}</p></div><button data-index="${i}">Listen</button></div>`,
+              `<div class="row"><div><small>${esc(c.source)}${c.origin ? " · " + esc(c.origin) : ""}</small><h3>${esc(c.word)} · ${esc(c.meaning)}</h3><p>${esc(c.example)} ${esc(c.gloss || "")}</p></div><button data-index="${i}">Listen</button></div>`,
           )
           .join("") || '<div class="face">No matches</div>';
       $("#list").onclick = (e) => {
@@ -247,7 +247,7 @@ document.onkeydown = (e) => {
     !current ||
     $("dialog").open ||
     e.repeat ||
-    e.target.matches("input,select,button")
+    e.target.matches("input,select,button,textarea,summary")
   )
     return;
   if (e.code === "Space" && !shown) {

@@ -405,3 +405,51 @@ button:disabled {
     flex-wrap: wrap;
   }
 }
+.note {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.note input {
+  width: 100%;
+}
+.note input:placeholder-shown {
+  border-color: #b45119;
+}
+.source-panel details {
+  margin: 12px 0;
+}
+.source-panel summary {
+  cursor: pointer;
+  color: var(--blue);
+  font-weight: 600;
+  padding: 8px 0;
+}
+.source-panel textarea,
+#videoLink {
+  width: 100%;
+  margin: 6px 0;
+  box-sizing: border-box;
+}
+.source-panel textarea {
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  resize: vertical;
+}
+#matches {
+  overflow-wrap: anywhere;
+}
+#matches strong {
+  display: inline;
+  font: bold 18px Georgia;
+  letter-spacing: normal;
+}
+#matches small,
+.note small {
+  font: 14px/1.5 system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  color: inherit;
+}

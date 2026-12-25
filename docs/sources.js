@@ -26,11 +26,82 @@ function noteRows(text, separator) {
   if (field || row.length) rows.push([...row, field]);
   return rows;
 }
+// The copied Reverso list separates entries with blank lines. An origin can
+// occupy its own paragraph, with a truncation marker immediately before it.
+function pluginRecords(text) {
+  const records = [];
+  for (const block of text.trim().split(/\n[ \t]*\n+/)) {
+    const lines = block
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const previous = records.at(-1);
+    while (
+      lines.length &&
+      previous &&
+      /^(?:\[(?:…|\.\.\.)\]|(?:https?:\/\/)?(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?)$/i.test(
+        lines[0],
+      )
+    ) {
+      const value = lines.shift();
+      if (value.startsWith("[")) previous.example += " " + value;
+      else previous.origin = value;
+    }
+    if (!lines.length) continue;
+    const word = lines.shift();
+    const pair = lines.slice(-2).join("/") === "uk/en";
+    if (pair) lines.splice(-2);
+    const meaning =
+      lines.length &&
+      /[a-z]/i.test(lines[0]) &&
+      !/\p{Script=Cyrillic}/u.test(lines[0])
+        ? lines.shift()
+        : "";
+    records.push({
+      word,
+      meaning,
+      example: lines.join(" "),
+      source: "Reverso",
+      origin: "",
+    });
+  }
+  return records;
+}
+
+function previewPlugin(text, preview, done) {
+  const notes = pluginRecords(text);
+  const missing = notes.filter((c) => !c.meaning).length;
+  preview.innerHTML = `<form class="panel source-panel" id="plugin"><h3>${notes.length} entries · ${missing} missing translations</h3>
+  <p>Check the wording and fill any missing meanings. Blank meanings stay out of practice. Your original text stays unchanged.</p>
+  <div class="choices">${notes.map((c, i) => `<div class="note"><input aria-label="Word ${i + 1}" value="${esc(c.word)}"><input aria-label="Meaning ${i + 1}" placeholder="Missing meaning" value="${esc(c.meaning)}"><div>${esc(c.example)} <small>${esc(c.origin)}</small></div></div>`).join("")}</div>
+  <button>Preview words</button> <button type="button" id="discard">Cancel</button></form>`;
+  preview.scrollIntoView({ block: "nearest" });
+  $("#discard").onclick = () => preview.replaceChildren();
+  $("#plugin").onsubmit = (e) => {
+    e.preventDefault();
+    const cards = [];
+    preview.querySelectorAll(".note").forEach((row, i) => {
+      const [word, meaning] = [...row.querySelectorAll("input")].map((x) =>
+        x.value.trim(),
+      );
+      if (word && meaning) cards.push({ ...notes[i], word, meaning });
+    });
+    done({ cards, skipped: notes.length - cards.length });
+  };
+}
 function mapNotes(raw, preview, done) {
   const text = raw
     .replace(/^\uFEFF/, "")
     .replace(/\r\n?/g, "\n")
     .trimEnd();
+  if (
+    deck.language === "uk" &&
+    deck.translation === "en" &&
+    !text.includes("\t") &&
+    /^[^,;\n]*\p{Script=Cyrillic}[^,;\n]*$/u.test(text.trim().split("\n")[0])
+  ) {
+    return previewPlugin(text, preview, done);
+  }
   let rows,
     header = false,
     fields,
@@ -236,10 +307,17 @@ function sourcePage() {
   };
   screenBox.innerHTML = `<p>Preview imports before adding them. Files stay on this device. Save a backup to move imported cards and video lists.</p>
  <div class="panel source-panel">
- <h2>Reverso</h2><p>Choose a CSV, TSV, JSON or Anki notes file. Match your columns and review the words before saving.</p>
+ <h2>Reverso</h2>
+ <details><summary>Paste Reverso list</summary>
+ <textarea id="reversoText" rows="6" aria-label="Reverso list" placeholder="Paste words and meanings with a blank line between entries"></textarea>
+ <button id="parseList">Review list</button></details>
  <button id="notes">Choose vocabulary file</button> <button id="revPractice" ${count("Reverso") ? "" : "disabled"}>Practice Reverso · ${count("Reverso")}</button>
  </div>
- <div class="panel source-panel"><h2>YouTube</h2><p>Load liked.json from youtube3 or videos.json from vocabulary_collector. Choose a video to practice or add a word from its subtitles.</p>
+ <div class="panel source-panel"><h2>YouTube</h2>
+ <details><summary>Paste transcript</summary>
+ <input id="videoLink" placeholder="YouTube URL or video ID (optional)" aria-label="YouTube URL or video ID">
+ <textarea id="transcript" rows="7" aria-label="Transcript" placeholder="Paste the transcript with or without timestamps"></textarea>
+ <button id="analyze">Find words</button></details><p>Load liked.json from youtube3 or videos.json from vocabulary_collector. Choose a video to practice or add a word from its subtitles.</p>
  <button id="likes">Choose video list</button> <input type="search" id="findVideo" placeholder="Find a video or channel" aria-label="Find a video or channel"></div>
  <div id="preview" aria-live="polite"></div><div class="panel" id="videos"></div>`;
   const preview = $("#preview");
@@ -285,32 +363,65 @@ function sourcePage() {
     };
   }
   $("#revPractice").onclick = () => practice("Reverso");
+  function reviewNotes({ cards, skipped }) {
+    const seen = new Set(existing.map(sameNote));
+    const unique = cards.filter((c) => {
+      const k = sameNote(c);
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    choose(
+      unique,
+      `${unique.length} new · ${cards.length - unique.length} duplicates · ${skipped} skipped (check language or fields)`,
+      (c) =>
+        c.word +
+        " — " +
+        c.meaning +
+        " · " +
+        c.example +
+        (c.origin ? " · " + c.origin : ""),
+      (chosen) => {
+        state.added.push(
+          ...chosen.map((c) => ({
+            ...c,
+            id: "local-" + crypto.randomUUID(),
+          })),
+        );
+      },
+      true,
+    );
+  }
   $("#notes").onclick = () =>
     loadFile(".txt,.tsv,.csv,.json", (text) =>
-      mapNotes(text, preview, ({ cards, skipped }) => {
-        const seen = new Set(existing.map(sameNote));
-        const unique = cards.filter((c) => {
-          const k = sameNote(c);
-          if (seen.has(k)) return false;
-          seen.add(k);
-          return true;
-        });
-        choose(
-          unique,
-          `${unique.length} new · ${cards.length - unique.length} duplicates · ${skipped} skipped (check language or fields)`,
-          (c) => c.word + " — " + c.meaning + " · " + c.example,
-          (chosen) => {
-            state.added.push(
-              ...chosen.map((c) => ({
-                ...c,
-                id: "local-" + crypto.randomUUID(),
-              })),
-            );
-          },
-          true,
-        );
-      }),
+      mapNotes(text, preview, reviewNotes),
     );
+  function analyzePaste(fn) {
+    try {
+      fn();
+    } catch (e) {
+      preview.textContent = e.message;
+      preview.scrollIntoView({ block: "nearest" });
+    }
+  }
+  $("#parseList").onclick = () =>
+    analyzePaste(() => {
+      const text = $("#reversoText").value.trim();
+      if (!text) throw Error("Paste your list first.");
+      mapNotes(text, preview, reviewNotes);
+    });
+  $("#analyze").onclick = () =>
+    analyzePaste(() => {
+      const id = transcriptId($("#videoLink").value.trim());
+      const text = $("#transcript").value;
+      const timed = captions(text);
+      pickWords(
+        timed.length ? timed : transcriptLines(text),
+        id,
+        preview,
+        existing,
+      );
+    });
   $("#likes").onclick = () =>
     loadFile(".json", (text) => {
       const rows = inventory(text, deck.language);
@@ -330,11 +441,12 @@ function sourcePage() {
     loadFile(".srt,.vtt", (text) => {
       const cues = captions(text);
       if (!cues.length) throw Error("No timed captions in this file.");
-      preview.innerHTML = `<form id="add" class="panel"><h3>${esc(v.title)}</h3>
+      preview.innerHTML = `<form id="add" class="panel"><h3>${esc(v.title)}</h3><button type="button" id="scanFile">Find words in subtitles</button>
        <input id="filterCue" placeholder="Search subtitles" aria-label="Search subtitles">
        <select id="cue" aria-label="Choose a sentence"></select><div id="sentence"></div>
        <input name="word" required placeholder="Dictionary form"><input name="meaning" required placeholder="Meaning">
        <input name="target" placeholder="Form in sentence (optional)"><button>Add word</button><button type="button" id="discard">Cancel</button><div role="status" id="result"></div></form>`;
+      $("#scanFile").onclick = () => pickWords(cues, v.id, preview, existing);
       const cue = $("#cue");
       function update() {
         $("#sentence").textContent = cues[cue.value]?.sentence || "No matches";
@@ -401,4 +513,200 @@ function sourcePage() {
   }
   $("#findVideo").oninput = draw;
   draw();
+}
+
+function transcriptId(value) {
+  if (!value || videoPattern.test(value)) return value;
+  let id;
+  try {
+    const u = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value);
+    if (u.hostname === "youtu.be") id = u.pathname.split("/")[1];
+    if (/^(?:[\w-]+\.)*youtube\.com$/.test(u.hostname))
+      id =
+        u.pathname === "/watch"
+          ? u.searchParams.get("v")
+          : u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
+  } catch {}
+  if (!id || !videoPattern.test(id))
+    throw Error("Check the YouTube link or leave it blank.");
+  return id;
+}
+
+function transcriptLines(text) {
+  const lines = [];
+  let seconds;
+  for (let line of text.split(/\r?\n/)) {
+    line = line.trim();
+    const time = line.match(/^\[?(?:(\d+):)?(\d{1,3}):([0-5]\d)\]?(?:\s+|$)/);
+    if (time) {
+      seconds =
+        Number(time[1] || 0) * 3600 + Number(time[2]) * 60 + Number(time[3]);
+      line = line.slice(time[0].length);
+    }
+    if (line && !/^\[[^\]]+\]$/.test(line))
+      lines.push({ sentence: line, seconds });
+  }
+  return lines;
+}
+const wordKey = (s) =>
+  s
+    .toLowerCase()
+    .normalize()
+    .replace(/[’ʼ]/g, "'")
+    .replace(/\u0301/g, "");
+function candidates(cues, existing, language) {
+  const common = new Set(
+    language === "uk"
+      ? "і й а та у в з із зі до на за по не це що як я ти ми ви він вона вони є то".split(
+          " ",
+        )
+      : [],
+  );
+  const known = new Set(
+    existing.flatMap((c) => [c.word, c.target || ""]).map(wordKey),
+  );
+  const words = new Map();
+  for (const { sentence, seconds } of cues) {
+    for (const match of sentence.matchAll(
+      /\p{L}[\p{L}\p{M}]*(?:['’ʼ-]\p{L}[\p{L}\p{M}]*)*/gu,
+    )) {
+      const target = match[0],
+        word = wordKey(target);
+      if (language === "uk" && !/\p{Script=Cyrillic}/u.test(word)) continue;
+      if (words.has(word)) {
+        words.get(word).count++;
+        continue;
+      }
+      const reason = known.has(word)
+        ? "in deck"
+        : common.has(word)
+          ? "common"
+          : "";
+      const start = Math.max(0, match.index - 110),
+        end = match.index + target.length + 110;
+      const example =
+        (start ? "…" : "") +
+        sentence.slice(start, end) +
+        (end < sentence.length ? "…" : "");
+      words.set(word, { word, target, example, seconds, count: 1, reason });
+    }
+  }
+  return [...words.values()].sort(
+    (a, b) => b.count - a.count || b.word.length - a.word.length,
+  );
+}
+function pickWords(cues, id, preview, existing) {
+  const words = candidates(cues, existing, deck.language);
+  const selected = new Set();
+  const src = id ? "youtube:" + id : "YouTube transcript";
+  function cancel() {
+    preview.replaceChildren();
+  }
+  function show() {
+    preview.innerHTML = `<section class="panel source-panel"><h3>Choose words</h3>
+ <p>Repeated words appear first. Select any form to edit its dictionary entry and add a meaning.</p>
+ <input id="searchWords" type="search" aria-label="Search words" placeholder="Search words">
+ <label><input id="include" type="checkbox"> Include common words and forms in your deck</label>
+ <p id="total"></p><div class="choices" id="matches"></div>
+ <button id="reviewWords"></button> <button id="discard">Cancel</button></section>`;
+    const review = $("#reviewWords"),
+      matches = $("#matches");
+    function count() {
+      review.textContent = "Review selected · " + selected.size;
+      review.disabled = !selected.size;
+    }
+    function draw() {
+      const query = wordKey($("#searchWords").value.trim()),
+        include = $("#include").checked;
+      let n = 0;
+      matches.innerHTML = words
+        .map((w, i) => {
+          if ((w.reason && !include) || !w.word.includes(query)) return "";
+          n++;
+          const time = Number.isInteger(w.seconds)
+            ? Math.floor(w.seconds / 60) +
+              ":" +
+              String(w.seconds % 60).padStart(2, "0") +
+              " · "
+            : "";
+          return `<label><input type="checkbox" value="${i}" ${selected.has(w) ? "checked" : ""}> <strong>${esc(w.target)}</strong> × ${w.count} ${w.reason}<br><small>${time}${esc(w.example)}</small></label>`;
+        })
+        .join("");
+      $("#total").textContent = words.length
+        ? n + " of " + words.length + " distinct forms"
+        : "No words found. Check the transcript and study language.";
+      count();
+    }
+    matches.onchange = (e) => {
+      const w = words[e.target.value];
+      if (e.target.checked) selected.add(w);
+      else selected.delete(w);
+      count();
+    };
+    $("#searchWords").oninput = $("#include").onchange = draw;
+    $("#discard").onclick = cancel;
+    review.onclick = edit;
+    draw();
+    preview.scrollIntoView({ block: "start" });
+  }
+  function edit() {
+    const rows = [...selected];
+    preview.innerHTML = `<form class="panel source-panel" id="reviewForm"><h3>Prepare practice cards</h3>
+ <p>Edit the word or enter a phrase. Leave a meaning blank to skip that card. Matching word and meaning pairs are skipped.</p>
+ <div class="choices">${rows.map((w, i) => `<div class="note"><input aria-label="Dictionary form ${i + 1}" value="${esc(w.word)}"><input aria-label="Meaning ${i + 1}" placeholder="Meaning"><small>${esc(w.example)}</small></div>`).join("")}</div>
+ <button id="commitWords" disabled>Add to practice</button> <button type="button" id="backWords">Back to selection</button><p id="summary"></p></form>`;
+    function cards() {
+      const seen = new Set(existing.map(sameNote)),
+        ready = [];
+      let duplicates = 0;
+      preview.querySelectorAll(".note").forEach((el, i) => {
+        const [word, meaning] = [...el.querySelectorAll("input")].map((x) =>
+          x.value.trim(),
+        );
+        if (!word || !meaning) return;
+        const { target, example, seconds } = rows[i];
+        const c = { word, meaning, example, seconds, target, source: src };
+        const k = sameNote(c);
+        if (seen.has(k)) {
+          duplicates++;
+          return;
+        }
+        seen.add(k);
+        ready.push(c);
+      });
+      $("#summary").textContent =
+        ready.length +
+        " ready · " +
+        duplicates +
+        " duplicates · " +
+        (rows.length - ready.length - duplicates) +
+        " incomplete";
+      $("#commitWords").disabled = !ready.length;
+      return ready;
+    }
+    $("#reviewForm").oninput = cards;
+    $("#backWords").onclick = () => {
+      if (
+        [...preview.querySelectorAll(".note input")].some(
+          (x) => x.value !== x.defaultValue,
+        ) &&
+        !confirm("Discard edits and return to your selection?")
+      )
+        return;
+      show();
+    };
+    $("#reviewForm").onsubmit = (e) => {
+      e.preventDefault();
+      const ready = cards();
+      if (!ready.length) return;
+      for (const c of ready)
+        state.added.push({ ...c, id: "local-" + crypto.randomUUID() });
+      save();
+      render();
+      $("#preview").textContent = "Added " + ready.length + " to practice.";
+    };
+    cards();
+    preview.scrollIntoView({ block: "start" });
+  }
+  show();
 }

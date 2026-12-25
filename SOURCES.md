@@ -22,3 +22,17 @@ The Ukrainian collection starts with 84 words from two archived videos. These re
 3. Choose Subtitles on a video. Open a matching local SRT or WebVTT file. Search the cues, choose the example, enter the dictionary form, meaning and optional encountered form. Only the selected example and start time are saved. Watch source on the answer opens the video at that time.
 
 Imports stay in the current browser and language. Use Manage data → Save backup to move additions and selected video metadata. Restoring replaces local state. Keep backups private. Cloud sync covers reviews of built-in cards only.
+
+### Ukrainian Reverso list
+
+Choose **Paste Reverso list** and **Review list**, or load a UTF-8 .txt file. Separate records with a blank line. The first line is the term, followed by its English meaning (commas stay together) and optional Ukrainian context. A separate domain such as youtube.com belongs to the preceding record. A domain alone cannot identify a video.
+
+Check the editable preview before continuing. Missing meanings stay blank for correction. Only completed rows move on to selection. Keep the original file for skipped records.
+
+### Find vocabulary in a transcript
+
+In Sources → YouTube, choose **Paste transcript**. Copy text from YouTube’s transcript panel. Include timestamps and the video URL if you want links to specific moments. Alternatively, open Subtitles for a listed video and choose **Find words in subtitles**.
+
+1. Choose **Find words**. The list includes words seen once and ranks repeated forms first. It groups capitalization and apostrophe variants while keeping inflections separate. In Ukrainian it looks for Cyrillic words and hides a short list of common words. Use the checkbox to include those and forms already in your deck.
+2. Select words and choose **Review selected**. Edit each dictionary form or expand it into a phrase and enter the meaning. The original form stays available for gap practice. Each example uses the first occurrence and up to 110 characters on either side within the line.
+3. Choose **Add to practice**. Only complete, distinct pairs are added. The full transcript and unfinished selections are discarded when you leave the page. Back up your local additions before changing devices.
