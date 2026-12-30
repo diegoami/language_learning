@@ -61,7 +61,7 @@ Each hosted instance has one owner and one target language. Use a separate priva
 | Sentences | `Jag har en **nyckel**.` | You choose the targets. The original sentence and marked position are kept. |
 | Unstructured | Reverso text, notes or a spreadsheet export | Candidates wait for your decision. |
 
-Review with Flashcards, Reverse, Fill the gap or Listening. New words come first. FSRS spaces repetitions by at least a day in the same mode. **Progress** controls the daily limit and retention. There is no Anki account requirement.
+Review with Flashcards, Reverse, Fill the gap or Listening. New words come first. FSRS spaces repetitions by at least a day in the same mode. There is no daily card limit. **Progress** controls retention. There is no Anki account requirement.
 
 [Import examples and review decisions](WORKFLOWS.md) · [Architecture and data boundaries](ARCHITECTURE.md) · [Configuration and troubleshooting](INSTANCE.md)
 

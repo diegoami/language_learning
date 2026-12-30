@@ -311,7 +311,8 @@ export default {
           owner,
           scope,
           settings.retention,
-          settings.daily,
+          // Older D1 databases require this column. New clients ignore it.
+          Number.isSafeInteger(settings.daily) ? settings.daily : 20,
           settings.updated,
         ),
       );

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { schedule, day, defaults } from "./scheduler.mjs";
+import {
+  schedule,
+  day,
+  defaults,
+  practiceQueue,
+  validSettings,
+} from "./scheduler.mjs";
 const now = Date.UTC(2026, 1, 1);
 const old = Object.freeze({
   at: now - day,
@@ -20,15 +26,33 @@ test("Replay preserves shared legacy history, isolates modes and merges offline 
   assert.equal(schedule([old, x, y], 1).cards.get("a").reps, 1);
   assert.deepEqual(a.intervals("a", now + day), b.intervals("a", now + day));
 });
-test("Daily limit excludes repeat reviews and resets at UTC midnight", () => {
-  const reviews = [
-    old,
-    { ...old, id: "b", event: "fsrs1-0-first", at: now },
-    { ...old, id: "b", event: "fsrs1-0-next", at: now + 1 },
-  ];
-  assert.equal(schedule(reviews, 0, defaults, now + 2).remaining, 19);
-  assert.equal(schedule(reviews, 0, defaults, now + day).remaining, 20);
-  assert.equal(schedule(reviews, 1, defaults, now + 2).remaining, 20);
+test("Unlimited new and due cards, even with an old zero limit", () => {
+  const pool = Array.from({ length: 1100 }, (_, i) => ({ id: String(i) }));
+  const log = pool
+    .slice(0, 550)
+    .map(({ id }) => ({
+      ...old,
+      id,
+      event: "review-" + id,
+      at: now - 10 * day,
+    }));
+  log.push({ ...old, id: "550", event: "recent-event", at: now });
+  const legacy = { retention: 90, daily: 0, updated: now };
+  assert.ok(validSettings({ retention: 90, updated: now }));
+  const { cards } = schedule(log, 0, legacy);
+  const queue = (first) => practiceQueue(pool, cards, log, Number, now, first);
+  assert.equal(queue(false).fresh, 549);
+  assert.equal(queue(false).due, 550);
+  assert.equal(queue(false).next.id, "551");
+  assert.equal(queue(true).next.id, "0");
+  assert.equal(
+    practiceQueue(pool.slice(0, 551), cards, log, Number, now).next.id,
+    "0",
+  );
+  assert.equal(
+    practiceQueue([pool[550]], cards, log, Number, now).next,
+    undefined,
+  );
 });
 test("Predicted intervals match all four resulting schedules and adapt to retention", () => {
   for (const events of [[], [old]]) {

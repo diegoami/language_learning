@@ -67,25 +67,24 @@ function speak(word) {
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
-let wake, cachedPlan;
-function plan(now = Date.now()) {
+let wake,
+  cachedPlan,
+  dueFirst = false;
+function plan() {
   // Both sync and restore replace the log. Local ratings append to it.
-  const day = Math.floor(now / StudyFSRS.day);
   const { reviews, settings } = state;
   if (
     cachedPlan?.reviews !== reviews ||
     cachedPlan.count !== reviews.length ||
     cachedPlan.settings !== settings ||
-    cachedPlan.mode !== mode ||
-    cachedPlan.day !== day
+    cachedPlan.mode !== mode
   ) {
     cachedPlan = {
       reviews,
       count: reviews.length,
       settings,
       mode,
-      day,
-      value: StudyFSRS.schedule(reviews, modes.indexOf(mode), settings, now),
+      value: StudyFSRS.schedule(reviews, modes.indexOf(mode), settings),
     };
   }
   return cachedPlan.value;
@@ -118,7 +117,7 @@ function render(job) {
   const cards = all(),
     sources = [...new Set(cards.map((c) => c.source))];
   const now = Date.now(),
-    schedule = page === 1 ? null : plan(now),
+    schedule = page === 1 ? null : plan(),
     last = schedule?.cards;
   const pool = cards.filter((c) => !source || c.source === source);
   const selector = `<label>Source<select id="source"><option value="">All sources</option>${options(sources, source)}</select></label>`;
@@ -128,33 +127,32 @@ function render(job) {
     options(modes, mode) +
     "</select></label>";
   if (page === 0) {
-    const reviews = pool
-      .filter(due)
-      .sort(
-        (a, b) =>
-          last.get(a.id).due - last.get(b.id).due || rank(a.id) - rank(b.id),
-      );
-    const seen = new Set(state.reviews.map((r) => r.id));
-    const fresh = pool
-      .filter((c) => !last.has(c.id))
-      .sort(
-        (a, b) =>
-          Number(seen.has(a.id)) - Number(seen.has(b.id)) ||
-          rank(a.id) - rank(b.id),
-      );
-    const available = Math.min(fresh.length, schedule.remaining);
-    const queue = extra
-      ? fresh.length
-        ? fresh
-        : [...pool].sort((a, b) => rank(a.id) - rank(b.id))
-      : fresh.slice(0, available).concat(reviews);
-    screenBox.innerHTML = `<div class="tools">${modeSelect}${selector}<span>${extra ? "Extra review" : available + " new · " + reviews.length + " due"} · ${pool.length} words</span></div><section class="panel"><div class="art"><b></b></div><div class="face" aria-live="polite"></div></section><div class="foot"><span><kbd>Space</kbd> Reveal</span><span><kbd>1</kbd> – <kbd>4</kbd> Rate recall</span></div>`;
+    const queue = StudyFSRS.practiceQueue(
+      pool,
+      last,
+      state.reviews,
+      rank,
+      now,
+      dueFirst,
+    );
+    const switchOrder =
+      queue.fresh && queue.due
+        ? `<button id="order">${dueFirst ? "New words first" : "Review due first"}</button>`
+        : "";
+    screenBox.innerHTML = `<div class="tools">${modeSelect}${selector}${switchOrder}<span>${extra ? "Extra review" : queue.fresh + " new · " + queue.due + " due"} · ${pool.length} words</span></div><section class="panel"><div class="art"><b></b></div><div class="face" aria-live="polite"></div></section><div class="foot"><span><kbd>Space</kbd> Reveal</span><span><kbd>1</kbd> – <kbd>4</kbd> Rate recall</span></div>`;
     $("#mode").onchange = (e) => {
       mode = e.target.value;
       extra = false;
       render();
     };
-    current = queue[0];
+    if ($("#order"))
+      $("#order").onclick = () => {
+        dueFirst = !dueFirst;
+        render();
+      };
+    current = extra
+      ? [...pool].sort((a, b) => rank(a.id) - rank(b.id))[0]
+      : queue.next;
     $(".art b").textContent = current?.origin || current?.source || deck.name;
     if (current) face();
     else if (!cards.length && !DATA.staticDemo) {
@@ -170,14 +168,13 @@ function render(job) {
         (t, c) => Math.min(t, last.get(c.id)?.due.getTime() ?? Infinity),
         Infinity,
       );
-      const reset = (Math.floor(now / StudyFSRS.day) + 1) * StudyFSRS.day;
-      const refresh = Math.min(next, reset);
-      wake = setTimeout(
-        () => render(),
-        Math.max(100, refresh - Date.now() + 100),
-      );
+      if (Number.isFinite(next))
+        wake = setTimeout(
+          () => render(),
+          Math.min(2147483647, Math.max(100, next - Date.now() + 100)),
+        );
       $(".face").innerHTML =
-        `<h2>All caught up</h2><p>${fresh.length ? "Daily new card limit reached. " : ""}${isFinite(next) ? "Next review " + new Date(next).toLocaleString() + "." : "No reviews scheduled."}</p>${pool.length ? '<button class="primary">Review one more</button>' : ""}`;
+        `<h2>All caught up</h2><p>${isFinite(next) ? "Next review " + new Date(next).toLocaleString() + "." : "No reviews scheduled."}</p>${pool.length ? '<button class="primary">Review one more</button>' : ""}`;
       if (!pool.length) return;
       $(".primary").onclick = () => {
         extra = true;
@@ -236,13 +233,7 @@ function render(job) {
       ["Reviewed in this mode", cards.filter((c) => last.has(c.id)).length],
       ["Due now", cards.filter(due).length],
       ["Due in the next 24 hours", forecast[0]],
-      [
-        "New cards remaining today",
-        Math.min(
-          schedule.remaining,
-          cards.filter((c) => !last.has(c.id)).length,
-        ),
-      ],
+      ["New in this mode", cards.filter((c) => !last.has(c.id)).length],
       ["Total reviews across all modes", state.reviews.length],
       [
         "Rated Again across all modes",
@@ -257,9 +248,8 @@ function render(job) {
 <h3>FSRS settings</h3>
 <form id="preferences" class="tools">
 <label>Target retention (%)<input required type="number" min="70" max="97" name="retention" value="${prefs.retention}"></label>
-<label>New cards per mode per day<input required type="number" min="0" max="500" name="daily" value="${prefs.daily}"></label>
 <button class="primary">Save settings</button></form>
-<p>Each rating schedules the next review in this mode at least 24 hours later. Higher retention shortens longer intervals. ${DATA.staticDemo ? "This demo saves progress in this browser." : "Settings sync across devices."} Daily limits reset at midnight UTC.</p>`;
+<p>Each rating schedules the next review in this mode at least 24 hours later. Higher retention shortens longer intervals. ${DATA.staticDemo ? "This demo saves progress in this browser." : "Settings sync across devices."} There is no daily card limit.</p>`;
     $("#mode").onchange = (e) => {
       mode = e.target.value;
       render();
@@ -269,7 +259,6 @@ function render(job) {
       const values = new FormData(e.target);
       state.settings = {
         retention: Number(values.get("retention")),
-        daily: Number(values.get("daily")),
         updated: Math.max(Date.now(), prefs.updated + 1),
       };
       save();
@@ -285,7 +274,7 @@ function render(job) {
     };
 }
 function intervals(at = Date.now()) {
-  return plan(at).intervals(current.id, at);
+  return plan().intervals(current.id, at);
 }
 function locate(c) {
   const { example, offset, target, word } = c;

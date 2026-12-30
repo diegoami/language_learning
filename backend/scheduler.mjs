@@ -1,12 +1,9 @@
 import { fsrs, createEmptyCard } from "ts-fsrs";
 export const day = 86400000;
-export const defaults = { retention: 90, daily: 20, updated: 0 };
+export const defaults = { retention: 90, updated: 0 };
 export function validSettings(s) {
   return (
     s &&
-    Number.isInteger(s.daily) &&
-    s.daily >= 0 &&
-    s.daily <= 500 &&
     Number.isInteger(s.retention) &&
     s.retention >= 70 &&
     s.retention <= 97 &&
@@ -19,7 +16,7 @@ export function validSettings(s) {
 export function compare(a, b) {
   return a.at - b.at || (a.event === b.event ? 0 : a.event < b.event ? -1 : 1);
 }
-export function schedule(reviews, mode, settings = defaults, now = Date.now()) {
+export function schedule(reviews, mode, settings = defaults) {
   const engine = fsrs({
     request_retention: settings.retention / 100,
     enable_fuzz: false,
@@ -27,7 +24,6 @@ export function schedule(reviews, mode, settings = defaults, now = Date.now()) {
   });
   const cards = new Map(),
     seen = new Set();
-  let introduced = 0;
   function choices(id, at) {
     const date = new Date(at);
     return engine.repeat(cards.get(id) ?? createEmptyCard(date), date);
@@ -39,7 +35,6 @@ export function schedule(reviews, mode, settings = defaults, now = Date.now()) {
     if (r.event) seen.add(r.event);
     const prev = cards.get(r.id),
       date = new Date(r.at);
-    if (!prev && Math.floor(r.at / day) === Math.floor(now / day)) introduced++;
     cards.set(
       r.id,
       engine.next(prev ?? createEmptyCard(date), date, r.score + 1).card,
@@ -47,7 +42,6 @@ export function schedule(reviews, mode, settings = defaults, now = Date.now()) {
   }
   return {
     cards,
-    remaining: Math.max(0, settings.daily - introduced),
     intervals(id, at) {
       const results = choices(id, at);
       return [1, 2, 3, 4].map(
@@ -60,4 +54,34 @@ export function label(days) {
   if (days < 1 / 24) return Math.round(days * 1440) + " min";
   if (days < 1) return Math.round(days * 24) + " hr";
   return days + " day" + (days === 1 ? "" : "s");
+}
+
+// Keep both queues accessible even when there are hundreds of unseen cards.
+export function practiceQueue(
+  pool,
+  cards,
+  reviews,
+  rank,
+  now,
+  dueFirst = false,
+) {
+  const seen = new Set(reviews.map((r) => r.id));
+  const fresh = pool
+    .filter((c) => !cards.has(c.id))
+    .sort(
+      (a, b) =>
+        Number(seen.has(a.id)) - Number(seen.has(b.id)) ||
+        rank(a.id) - rank(b.id),
+    );
+  const due = pool
+    .filter((c) => cards.get(c.id)?.due <= now)
+    .sort(
+      (a, b) =>
+        cards.get(a.id).due - cards.get(b.id).due || rank(a.id) - rank(b.id),
+    );
+  return {
+    fresh: fresh.length,
+    due: due.length,
+    next: dueFirst ? (due[0] ?? fresh[0]) : (fresh[0] ?? due[0]),
+  };
 }

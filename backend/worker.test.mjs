@@ -192,6 +192,13 @@ test("Only the owner can sync, retried events are idempotent and logout invalida
   phone.state.settings = { daily: 2, retention: 90, updated: 1 };
   await phone.sync();
   assert.equal(phone.state.settings.retention, 91);
+  phone.state.settings = {
+    retention: 93,
+    updated: desktop.state.settings.updated + 1,
+  };
+  await phone.sync();
+  await desktop.sync();
+  assert.equal(desktop.state.settings.retention, 93);
   assert.equal(phone.state.added.length, 105);
   assert.equal(phone.state.added[0].seconds, 42);
   assert.equal(phone.state.reviews.length, 2);

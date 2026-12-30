@@ -67,6 +67,6 @@ Sign in at your Worker URL, wait for **Synced**, and open **Practice**. Flashcar
 
 Rate recall after revealing the answer. Default first intervals at 90% retention are **Again** (1 day), **Hard** (2 days), **Good** (3 days) and **Easy** (8 days). Later intervals adapt. Each mode has a separate schedule. The same word can appear in another mode that day.
 
-The app prioritizes never-reviewed words in random order. The default is 20 new cards per mode per UTC day. After the limit, reviews follow in due-date order. Set **Progress → New cards per mode per day** to zero for reviews only. **Review one more** intentionally allows extra practice.
+There is no daily limit on new cards or due reviews. Never-reviewed words come first in random order. When both queues have cards, select **Review due first** for scheduled reviews in due-date order or **New words first** to switch back. **Review one more** intentionally allows extra practice.
 
 After a session, wait for **Synced** before switching devices. An already open page keeps ratings locally through a connection loss and uploads them on reconnect. A fresh page load requires a connection. Use **Manage data** for backup or Anki TSV export. This app does not sync scheduling with AnkiWeb.

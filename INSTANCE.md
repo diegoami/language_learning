@@ -120,5 +120,5 @@ Run **check_model** again before importing personal material. It uses a syntheti
 | Run skipped or waiting | Private repository, main branch, repository-level STUDY_ORIGIN and environment approval rules. |
 | Worker rejects a run | Confirm the origin has no path. After a rename, rerun configure with the new repository name and redeploy. Keep the workflow filename and permissions. |
 | Words stay pending | In manual mode supply the English meaning yourself. Otherwise check the synthetic test and provider quota. |
-| No cards appear | Wait for sync, remove the practice source filter and check the new-card limit. Mixed imports require Inbox approval. |
+| No cards appear | Wait for sync, remove the practice source filter and check the next due date. Mixed imports require Inbox approval. |
 | Two devices disagree | Use the same Worker origin and practice mode. Choose **Manage data → Sync now** on both. Local development, the public demo and hosted study have separate storage. |
