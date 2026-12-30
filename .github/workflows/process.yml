@@ -1,0 +1,38 @@
+name: Process vocabulary
+on:
+  workflow_dispatch:
+    inputs:
+      check_model:
+        description: Test the configured model with a synthetic sentence without reading or writing user data
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+  id-token: write
+concurrency: vocabulary-intake
+jobs:
+  process:
+    if: github.ref == 'refs/heads/main' && github.event.repository.private && vars.STUDY_ORIGIN != ''
+    environment: study
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node backend/process.mjs
+        env:
+          STUDY_ORIGIN: ${{ vars.STUDY_ORIGIN }}
+          CHECK_MODEL: ${{ inputs.check_model }}
+          OPENCODE_GO_API_KEY: ${{ secrets.OPENCODE_GO_API_KEY }}
+          OPENCODE_GO_MODEL: ${{ vars.OPENCODE_GO_MODEL }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_REVIEW_MODEL: ${{ vars.LLM_REVIEW_MODEL }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}

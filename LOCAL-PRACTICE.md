@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](INSTANCE.md).
+
 # Add words from a computer and practice on a phone
 
 Use Node.js 22 or newer in a local checkout of [language_learning](https://github.com/diegoami/language_learning). No npm install is needed. The commands below work in Bash and Zsh.

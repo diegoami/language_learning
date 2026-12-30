@@ -1,38 +1,68 @@
-# Wayword · Language Learning
+# Language Learning
 
-[Import from a computer and practice on your phone](LOCAL-PRACTICE.md)
+Turn words and sentences you encounter into a personal practice deck. Import on your computer, review on your phone, and keep both devices in sync.
 
-[Import Reverso vocabulary and YouTube sources](SOURCES.md)
+**[Try the public demo](https://diegoami.github.io/language_learning/practice/)** · **[Create a private copy](https://github.com/diegoami/language_learning/generate)** · **[Set up your instance](INSTANCE.md)**
 
-[Try the multilingual demo](https://diegoami.github.io/language_learning/) · [Practice Ukrainian](https://diegoami.github.io/language_learning/uk/) · [Set up review sync](cloudflare/README.md)
+The demo contains 36 synthetic cards across Swedish, Japanese and Ukrainian. Choose a language, reveal a card and rate your recall. The demo keeps changes in this browser. You can export a backup or an Anki TSV.
 
-Build a personal vocabulary library from videos, reading and everyday encounters. Try the included English-backed Ukrainian, Swedish and Japanese decks, then create a private instance for your own material.
+## Choose where to start
 
-## Try it in a minute
+| Goal | Start here | What you need |
+|---|---|---|
+| Try FSRS and the four practice modes | [Browser demo](https://diegoami.github.io/language_learning/practice/) | A browser |
+| Import your first words and review suggestions | [Local setup](#run-the-full-app-locally) | Node.js 24 and npm |
+| Sync between your computer and phone | [Hosted setup](INSTANCE.md) | Private GitHub repository, Actions, GitHub OAuth, Cloudflare Worker and D1 |
+| Add automatic translations and examples | [Choose a model](INSTANCE.md#5-optional-automatic-translations) | One supported provider |
 
-Download the repository ZIP, extract it and open [docs/index.html](docs/index.html) locally. GitHub's file viewer shows the source. For reliable browser storage, run this command from the extracted folder and visit http://127.0.0.1:8080/
+## Run the full app locally
+
+Use **Use this template → Create a new repository**, select **Private**, then clone your copy. From its root run
 
 ```sh
-python3 -m http.server 8080 --bind 127.0.0.1 --directory docs
+npm ci
+npm start
 ```
 
-Choose a language, filter by source and reveal a card. Rate recall to schedule a review. Try reverse recall, a missing word or listening. Add a word in Library and check Progress. Manage data saves or restores this language's browser history and added words, and exports Anki TSV.
+Open [local study](http://127.0.0.1:8789/study/). The full app starts with Swedish demo cards and works without credentials. Keep this server on your own machine. It signs you in automatically and saves its own SQLite database under `.local/`.
 
-All 36 demo entries are synthetic. Practice works without an account. Listening uses the browser speech engine, which may require an installed voice or use an online service. Skip Listen for sensitive material. Use backups before clearing storage or changing origins.
+1. Choose **Sources → Import unstructured** and paste the three lines below.
+2. Select **Send to Inbox**. The local queue checks for tasks every few seconds.
+3. Open **Inbox**, review the translation and click **Add to practice**.
+4. Open **Practice**, select **Unstructured** as the source, then reveal and rate the card. Reload and check **Progress**.
 
-## Make your own copy
+```text
+nyckel
+key
+Jag har en nyckel.
+```
 
-1. Use GitHub's **Use this template** if available, or extract a fresh ZIP into a new private repository. A public fork stays public. Keep personal files out of the public checkout.
-2. Follow [Creating a private instance](INSTANCE.md) to build the practice app from a curated Markdown archive or custom JSON.
-3. See [Workflows](WORKFLOWS.md) for collecting liked videos, reviewing captions and using Reverso with Anki. These integrations run separately. No account credentials go in the web app.
-4. Keep a private [run log](templates/RUNS.md). Record the input revision, outputs and recovery steps.
+## Choose your language
 
-[Architecture and tools](ARCHITECTURE.md) · [Data locations](DATA.md) · [Decisions](DECISIONS.md) · [Roadmap](ROADMAP.md)
+Edit [study.json](study.json) before starting your library. Restart the server after a change. For a Japanese deck with no starter cards use
 
-## Publish only the demo
+```json
+{
+  "language": "ja",
+  "name": "Japanese",
+  "includeDemoCards": false
+}
+```
 
-GitHub Pages can serve the public repository from main, /docs. The Ukrainian route includes a separate public vocabulary collection. The static app needs no installation or build server. Rebuild sample data with `python3 tools/build.py --demo`. Check the resulting diff before publishing. Private instances should use loopback or authenticated hosting. Repository visibility alone does not protect a Pages site.
+The app teaches a target language with English meanings. Demo cards are available for `sv` (Swedish), `ja` (Japanese) and `uk` (Ukrainian). For another language, supply its language tag and English name, then set `includeDemoCards` to `false`. Start an empty deck in **Sources** or **Library → Add word**. Speech depends on your browser's installed voices.
 
-## Verify a build
+Each hosted instance has one owner and one target language. Use a separate private copy, Worker, OAuth app and D1 database for each language. Never point a second language at an existing queue. Local and hosted data are separate. [Move your vocabulary and reviews](INSTANCE.md#6-back-up-and-move-your-data) when ready.
 
-Run `python3 tools/test_build.py` from the repository root. Tests check the generated demo, marked forms, duplicate IDs and malformed entries. Check the three languages, source filtering, review schedule and backup restore in a fresh browser profile before releasing changes.
+## The daily workflow
+
+| Source | Example | What happens |
+|---|---|---|
+| Words | `nyckel`, one expression per line | Translated words enter practice directly. Missing meanings stay in the Inbox. |
+| Sentences | `Jag har en **nyckel**.` | You choose the targets. The original sentence and marked position are kept. |
+| Unstructured | Reverso text, notes or a spreadsheet export | Candidates wait for your decision. |
+
+Review with Flashcards, Reverse, Fill the gap or Listening. New words come first. FSRS spaces repetitions by at least a day in the same mode. **Progress** controls the daily limit and retention. There is no Anki account requirement.
+
+[Import examples and review decisions](WORKFLOWS.md) · [Architecture and data boundaries](ARCHITECTURE.md) · [Configuration and troubleshooting](INSTANCE.md)
+
+The older Pages app and command-line workflow remain available for existing users. [Legacy notes](LEGACY.md) explain which files belong to that version. The current application is built from `web/`, `backend/`, `study.json` and the synthetic fixture in `data/demo.json`.

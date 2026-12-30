@@ -1,0 +1,20 @@
+{
+  "name": "language-learning",
+  "private": true,
+  "scripts": {
+    "test": "node --test backend/*.test.mjs",
+    "build": "node build.mjs",
+    "start": "npm run build && node backend/local.mjs",
+    "demo": "node build.mjs --demo",
+    "configure": "node configure.mjs",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "esbuild": "^0.27.7",
+    "jose": "^6.3.1",
+    "ts-fsrs": "6.0.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

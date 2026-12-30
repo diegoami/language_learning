@@ -1,37 +1,72 @@
-# Shared workflows
+# A daily learning workflow
 
-## Select a language
+Use [the full app](INSTANCE.md) for imports. The [public demo](https://diegoami.github.io/language_learning/practice/) lets you practise with example cards without an account.
 
-Install the [collector](https://github.com/diegoami/vocabulary_collector#install). Copy a [sample configuration](profiles/uk-en.toml) to a private location outside Git. Set absolute paths for an archive containing SUMMARY.md and a separate private data directory. Use a fresh shell. Command-line options and environment variables take precedence over TOML, including export, subtitle and account settings. Check the [configuration reference](https://github.com/diegoami/vocabulary_collector/blob/main/docs/configuration.md).
+## Collect on a computer
 
-```bash
-export VOCABULARY_CONFIG_FILE="$HOME/.config/vocabulary-collector/uk-en.toml"
-vocabulary-collector doctor
+Choose **Sources** and one of three formats. Preview the targets and give the batch a title you can recognize later. Queueing saves the pasted text. Local processing checks the queue every few seconds. Hosted processing runs through GitHub Actions, hourly or on demand.
+
+### Import words
+
+Use one word or short phrase per line. A complete translation sends it directly into practice. If no model is configured or a meaning is missing, open **Inbox**, enter a meaning and an example and choose **Add to practice**.
+
+```text
+nyckel
+i morgon
+skynda sig
 ```
 
-Before switching languages, check the selected file, archive, data directory and account. Changing only the target language can mix manual decisions between inventories. If using multiple accounts for the same pair, give each account its own configuration and working directory.
+### Import sentences
 
-## Collect and review
+Copy any sentence you have permission to use, including a line from a transcript. Put two asterisks on both sides of the word or phrase to learn. Keep one sentence per line. Each distinct marked target becomes a card with that original context. These are independent examples for three different study languages.
 
-Use a private likes snapshot from the intended account. A multilingual video may qualify for several archives. Review it independently in each.
+| Language | Input | Target |
+|---|---|---|
+| Swedish | `Jag hittar inte min **nyckel**.` | nyckel |
+| Japanese | `これは私の**鍵**です。` | 鍵 |
+| Ukrainian | `Я загубив **ключ** від квартири.` | ключ |
 
-```bash
-vocabulary-collector youtube inventory --from /private/path/liked.json
-vocabulary-collector youtube classify --review
-vocabulary-collector youtube report
-vocabulary-collector youtube subtitles
+There is no need to connect a video account. Paste the relevant lines from your transcript. Only mark words you want to study. A translation can send these cards directly into practice.
+
+### Import unstructured
+
+Paste blocks from Reverso or your notes. A block starts with the expression, followed by its English meaning and optionally the original sentence. Use a blank line between blocks. For languages sharing the Latin alphabet, include the English line to avoid confusing it with the sentence.
+
+```text
+nyckel
+key
+Min nyckel ligger på bordet.
+
+snart
+soon
+Vi ses snart.
 ```
 
-For a live refresh, substitute `vocabulary-collector youtube collect --profile PROFILE` for offline import after [checking account identity](https://github.com/diegoami/vocabulary_collector/blob/main/docs/youtube.md). Preview subtitle availability with `youtube subtitles --discover --limit 20` under the same CLI. Use `--apply` only for intended downloads. Check partial results. A translated caption alone does not establish spoken language. The collector documents title and transcript detection for Ukrainian, Russian and English. Review other languages manually until verified.
+You can also use one `word — meaning` pair per line, marked sentences, TSV columns in the order word, meaning, example, or a CSV file with a `word,meaning,example` header. Use the Words tab for an unmarked list of terms. The importer accepts pasted material and files. It does not sign in to Reverso or retrieve a history.
 
-## Curate vocabulary
+## Review on either device
 
-Read a selected caption in context. Record a short example, the encountered form, meaning, language direction, source ID and timestamp when available. Follow the language's inbox conventions. Check possible duplicates within the target language and sense. Preserve additional sources. Keep full transcripts private.
+Mixed entries always wait in **Inbox → Proposed**. Check both sense and sentence. Edit either field in place. If a concrete correction is suggested, **Use suggestion** fills the editor and can be undone before approval.
 
-Run `vocabulary-collector archive inspect` and `vocabulary-collector archive export --dry-run` to compare proposed inventory files. The collector stages data outside the archive. Review any proposed archive edits separately. Record the input snapshot, decisions, reports and revision in a private copy of the [run template](templates/RUNS.md).
+| Decision | Result |
+|---|---|
+| Add to practice | Saves a card and makes it available on synced devices. |
+| Already know | Remembers the word and skips it on later imports. |
+| Reject | Hides the proposal and remembers the rejection across sources. |
+| Leave it in Proposed | Keeps it for a later session. |
+| Restore to inbox | Reopens an existing rejection or known word. |
+| Archive from practice | Hides an accepted card and preserves its reviews. |
 
-## Practice integration
+The importer ignores case, common apostrophe variants, stress marks and extra spaces when comparing words. A spelling neighbor can be a different word. The app does not automatically merge different inflections. For another example of a word already saved, check **Library** before trying to add it again.
 
-Use Sources to preview a local Reverso vocabulary file. See the [import guide](SOURCES.md) for field mapping and subtitle selection.
+With a model configured, use **Queue** to retry missing fields, review existing meanings and examples, or ask for an explanation of remaining uncertain entries. Rechecks update proposals in place. The model may suggest the wrong sense. Compare with your source before accepting.
 
-Manage data exports an Anki TSV. See [field mapping](INSTANCE.md). Keep a separate note type for each archive and translation direction. Test edits and overlap with Reverso without losing schedules. Keep practice history in the chosen application.
+## Practise on a phone
+
+Sign in at your Worker URL, wait for **Synced**, and open **Practice**. Flashcards test recognition, Reverse tests production, Fill the gap hides the marked form and Listening uses browser speech. Install a matching voice if playback fails. Speech can use a network service depending on the device.
+
+Rate recall after revealing the answer. Default first intervals at 90% retention are **Again** (1 day), **Hard** (2 days), **Good** (3 days) and **Easy** (8 days). Later intervals adapt. Each mode has a separate schedule. The same word can appear in another mode that day.
+
+The app prioritizes never-reviewed words in random order. The default is 20 new cards per mode per UTC day. After the limit, reviews follow in due-date order. Set **Progress → New cards per mode per day** to zero for reviews only. **Review one more** intentionally allows extra practice.
+
+After a session, wait for **Synced** before switching devices. An already open page keeps ratings locally through a connection loss and uploads them on reconnect. A fresh page load requires a connection. Use **Manage data** for backup or Anki TSV export. This app does not sync scheduling with AnkiWeb.

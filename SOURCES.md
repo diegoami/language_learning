@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](INSTANCE.md).
+
 # Practice from sources
 
 Open [Ukrainian practice](https://diegoami.github.io/language_learning/uk/) and choose **Sources**. New words are shuffled on each load. Previously studied cards that are due take priority. Switching modes retains the current word.

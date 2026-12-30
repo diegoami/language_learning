@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](INSTANCE.md).
+
 # Roadmap
 
 Available now — three sample decks, local archive builds, source filters, four exercise modes, progress backups and TSV export.

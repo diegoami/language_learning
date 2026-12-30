@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](INSTANCE.md).
+
 # Design decisions
 
 - Share workflows across languages. Use separate working directories per account and language pair because video classifications, exclusions and processing status depend on the target.

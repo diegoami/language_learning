@@ -10,3 +10,10 @@ liked*.json
 token*.json
 client_secrets*.json
 __pycache__/
+node_modules/
+dist/
+.dev.vars*
+.wrangler/
+.local/
+wrangler.json
+*.sqlite*

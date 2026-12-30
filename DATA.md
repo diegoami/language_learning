@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](INSTANCE.md).
+
 # Data locations and recovery
 
 Paths are relative to the selected profile’s private data_dir. Verify actual paths before recovery. Existing data in the collector default directory stays there until explicitly migrated. Record any custom export and subtitle locations in the private local profile.

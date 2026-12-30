@@ -1,3 +1,5 @@
+> Earlier workflow. For a new vocabulary app, follow [the current setup](../INSTANCE.md).
+
 # Optional owner-only vocabulary and review sync
 
 The demo is local-only. The [Ukrainian app](https://diegoami.github.io/language_learning/uk/) offers owner sync. On each trusted device choose **Set up sync → Sign in with GitHub**. Connecting merges existing and newly added cards, their examples and reviews, including restored backups. Wait for **Synced** on the computer before opening the phone. Use **Sync now** on the phone to refresh immediately. Manage data also saves a JSON backup.
